@@ -5,7 +5,7 @@ Render's free plan in the Singapore region:
 
 | Resource | What it runs | URL |
 |---|---|---|
-| `voc-dashboard` (web service) | The Dash dashboard behind a login (gunicorn) | `https://voc-dashboard-xxxx.onrender.com` |
+| `voc-dashboard` (web service) | The Dash dashboard, **public** (no login), showing only the synthetic demo (gunicorn) | `https://voc-dashboard-xxxx.onrender.com` |
 | `voc-api` (web service) | The FastAPI REST API (uvicorn); every call needs an `X-API-Key` | `https://voc-api-xxxx.onrender.com/docs` |
 | `voc-db` (Postgres 16) | The database both services share | internal only |
 
@@ -40,14 +40,31 @@ Check on GitHub that there is no `.env`, no `env_template.txt` and no `data/` fo
      Make the key with `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 4. Click **Deploy Blueprint**. The first build takes a few minutes.
 
-### 3. Log in to the dashboard
+### 3. Open the dashboard
 
-- Open `voc-dashboard` in Render > **Environment** and reveal `VOC_DASHBOARD_PASSWORD`
-  (Render generated it). The user name is `admin` (`VOC_DASHBOARD_USER`).
-- Open the service URL; the browser asks for that user name and password.
-- You can change either value in the same screen; the service restarts with the new one.
+Open the `voc-dashboard` URL. There is no login: anyone with the link can view it.
 
-The dashboard refuses to start on Render without a password, so it cannot go public by accident.
+## What the public sees
+
+`VOC_DASHBOARD_PUBLIC=1` turns the login off. To keep that safe:
+
+- **Only the tenants in `VOC_DASHBOARD_TENANTS` are shown** (in `render.yaml`: `demo`, the synthetic
+  restaurant, labelled as synthetic on screen). Any other tenant in the database is hidden from the
+  dropdown and refused by the server even if someone crafts a request for it.
+- Visitors can read every comment of a visible tenant, filter it and download it as CSV
+  (emails, phone numbers and @handles are masked in the export).
+- **LLM summaries are off** on the public dashboard, so visitors cannot spend your Anthropic credits.
+  The "Summarise" button shows top topics with example comments instead. `ANTHROPIC_API_KEY` is
+  deliberately not set on `voc-dashboard`.
+- No secrets, keys or database details are shown.
+
+To show a real tenant publicly, add its id to `VOC_DASHBOARD_TENANTS` (e.g. `demo,sample`) in
+Render > voc-dashboard > Environment, and save; the service restarts. Do this only for comments
+you are happy for anyone to read.
+
+To make it private later: delete `VOC_DASHBOARD_PUBLIC`, add `VOC_DASHBOARD_PASSWORD`
+(12+ characters) and optionally `VOC_DASHBOARD_USER` (default `admin`). The browser then asks for
+them, and all tenants become visible to whoever logs in.
 
 ## What is in the database
 
@@ -88,7 +105,6 @@ then `git push`.
 
 ## Security notes
 
-- One shared dashboard login for now (HTTP Basic over HTTPS). Per-user accounts (OIDC) are a
-  later step; until then, share the password only with people who may see all tenants.
+- The dashboard is public by choice. The API is not: every API call needs a key from `VOC_API_KEYS`.
 - Secrets live only in Render's environment settings, never in git.
 - Revoke the Facebook token from the old `env_template.txt` before adding connector tokens.

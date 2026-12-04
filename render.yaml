@@ -1,4 +1,4 @@
-# Render Blueprint: dashboard + API + Postgres.  See docs/deploy-render.md for the steps.
+# Render Blueprint: public dashboard + API (API-key protected) + Postgres.  See docs/deploy-render.md for the steps.
 # Secrets marked `sync: false` are typed in on Render when the Blueprint is created; they are
 # never stored in this file or in git.
 databases:
@@ -36,14 +36,16 @@ services:
         fromDatabase:
           name: voc-db
           property: connectionString
-      - key: VOC_DASHBOARD_USER
-        value: admin
-      - key: VOC_DASHBOARD_PASSWORD
-        generateValue: true     # read it in Render: voc-dashboard > Environment
+      # Public viewing, no login. Only the tenants listed here are shown (demo = SYNTHETIC data).
+      # Add a real tenant id only if its comments may be seen by anyone with the URL.
+      # For a private dashboard instead: remove VOC_DASHBOARD_PUBLIC and set VOC_DASHBOARD_PASSWORD.
+      - key: VOC_DASHBOARD_PUBLIC
+        value: "1"
+      - key: VOC_DASHBOARD_TENANTS
+        value: demo
       - key: VOC_SEED_DEMO
         value: "1"
-      - key: ANTHROPIC_API_KEY
-        sync: false             # optional: leave empty to run without the LLM
+      # No ANTHROPIC_API_KEY here on purpose: public visitors would spend your API credits.
 
   - type: web
     name: voc-api

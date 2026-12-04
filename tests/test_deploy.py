@@ -13,7 +13,8 @@ def test_render_database_url_gets_psycopg_driver():
 
 
 def _client(monkeypatch, **env):
-    for k in ("RENDER", "VOC_DASHBOARD_REQUIRE_LOGIN", "VOC_DASHBOARD_USER", "VOC_DASHBOARD_PASSWORD"):
+    for k in ("RENDER", "VOC_DASHBOARD_REQUIRE_LOGIN", "VOC_DASHBOARD_USER", "VOC_DASHBOARD_PASSWORD",
+              "VOC_DASHBOARD_PUBLIC", "VOC_DASHBOARD_TENANTS", "VOC_DASHBOARD_LLM"):
         monkeypatch.delenv(k, raising=False)
     for k, v in env.items():
         monkeypatch.setenv(k, v)
@@ -40,3 +41,17 @@ def test_basic_auth(monkeypatch):
     assert c.get("/", auth=("admin", "wrong-password-xx")).status_code == 401
     assert c.get("/", auth=("admin", "correct-horse-battery")).status_code == 200
     assert c.get("/healthz").status_code == 200
+
+
+def test_public_mode_has_no_login_but_shows_only_listed_tenants(monkeypatch):
+    active, c = _client(monkeypatch, RENDER="true", VOC_DASHBOARD_PUBLIC="1")
+    assert not active and c.get("/").status_code == 200
+    assert dl.tenant_visible("demo") and not dl.tenant_visible("sample")
+    assert not dl.llm_allowed()
+    monkeypatch.setenv("VOC_DASHBOARD_TENANTS", "demo,acme")
+    assert dl.tenant_visible("acme") and not dl.tenant_visible("sample")
+
+
+def test_private_mode_shows_all_tenants_and_allows_llm(monkeypatch):
+    _client(monkeypatch)
+    assert dl.tenant_visible("sample") and dl.llm_allowed()

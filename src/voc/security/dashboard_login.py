@@ -1,9 +1,14 @@
-"""Password protection for the Dash dashboard (HTTP Basic auth on the Flask server).
+"""Who may see the Dash dashboard: login, public mode, visible tenants, LLM use.
 
-Set VOC_DASHBOARD_USER and VOC_DASHBOARD_PASSWORD. When the dashboard runs on a public host
-(Render sets RENDER=true, or set VOC_DASHBOARD_REQUIRE_LOGIN=1), it refuses to start without a
-password, so it can never be exposed by accident. /healthz stays open for the platform's probe.
-One shared login for now; per-user accounts (OIDC) are a later step.
+Login: set VOC_DASHBOARD_USER and VOC_DASHBOARD_PASSWORD (HTTP Basic). On a public host (Render
+sets RENDER=true, or VOC_DASHBOARD_REQUIRE_LOGIN=1) the dashboard refuses to start without a
+password, unless public viewing is chosen explicitly with VOC_DASHBOARD_PUBLIC=1.
+
+Public mode (VOC_DASHBOARD_PUBLIC=1): anyone with the URL can view, so
+  - only tenants listed in VOC_DASHBOARD_TENANTS are shown (default: the synthetic "demo"), and
+    requests for any other tenant are refused on the server;
+  - the LLM summaries are off (visitors would spend your API credits) unless VOC_DASHBOARD_LLM=1.
+/healthz stays open for the platform's probe. Per-user accounts (OIDC) are a later step.
 """
 from __future__ import annotations
 
@@ -19,6 +24,32 @@ class LoginNotConfigured(RuntimeError):
     pass
 
 
+def _flag(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in ("1", "true", "yes")
+
+
+def is_public() -> bool:
+    return _flag("VOC_DASHBOARD_PUBLIC")
+
+
+def visible_tenants() -> set[str] | None:
+    """Tenant ids the dashboard may show; None means all (private dashboards only)."""
+    raw = os.getenv("VOC_DASHBOARD_TENANTS", "")
+    ids = {t.strip() for t in raw.split(",") if t.strip()}
+    if ids:
+        return ids
+    return {"demo"} if is_public() else None
+
+
+def tenant_visible(tenant_id: str | None) -> bool:
+    allowed = visible_tenants()
+    return bool(tenant_id) and (allowed is None or tenant_id in allowed)
+
+
+def llm_allowed() -> bool:
+    return not is_public() or _flag("VOC_DASHBOARD_LLM")
+
+
 def login_required() -> bool:
     return os.getenv("RENDER", "").lower() == "true" or os.getenv("VOC_DASHBOARD_REQUIRE_LOGIN") == "1"
 
@@ -32,9 +63,11 @@ def protect(server: Flask) -> bool:
     def healthz():
         return {"status": "ok"}
 
+    if is_public():
+        return False
     if not password:
         if login_required():
-            raise LoginNotConfigured("VOC_DASHBOARD_PASSWORD must be set when the dashboard is public")
+            raise LoginNotConfigured("Set VOC_DASHBOARD_PASSWORD, or VOC_DASHBOARD_PUBLIC=1 for open viewing")
         return False
     if len(password) < 12:
         raise LoginNotConfigured("VOC_DASHBOARD_PASSWORD must be at least 12 characters")

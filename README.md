@@ -27,7 +27,7 @@ voc api                            # http://127.0.0.1:8000/docs  (needs VOC_API_
 pytest -q
 ```
 
-**Deploying:** `render.yaml` deploys the dashboard (with a login), the API and Postgres on Render. Steps: [docs/deploy-render.md](docs/deploy-render.md).
+**Deploying:** `render.yaml` deploys a public, read-only dashboard (synthetic demo tenant only), the API (API keys) and Postgres on Render. Steps: [docs/deploy-render.md](docs/deploy-render.md).
 
 Data lives in `data/voc.db` (SQLite) by default; set `DATABASE_URL` to Postgres for anything
 shared (`docker compose up` starts Postgres + API + dashboard, then run
@@ -80,7 +80,7 @@ They use a separate database (`data/notebook_demo.db`) and read the real starter
 | F036, F037 | Dash dashboard, verbatim explorer | Built. |
 | F042 | Dimension taxonomy | Built (versioned). |
 | F045 | Secrets | Code never stores secrets; **rotating the token in `env_template.txt` is still a manual step.** |
-| F046, F047 | Auth/RBAC, tenant isolation | API keys + roles + tenant scoping; OIDC login is not built. Dashboard has one shared password login (`VOC_DASHBOARD_PASSWORD`), required on Render. |
+| F046, F047 | Auth/RBAC, tenant isolation | API keys + roles + tenant scoping; OIDC login is not built. Dashboard has an optional shared password login (`VOC_DASHBOARD_PASSWORD`), or public mode (`VOC_DASHBOARD_PUBLIC=1`) limited to the tenants in `VOC_DASHBOARD_TENANTS`. |
 | F050 | Meta/Google app review | Business process, not code. |
 | F052, F053 | API, CI/Docker | Built (GitHub Actions file included; not yet run on GitHub). |
 | F055 | Labelled gold set | Tooling built (`voc prelabel`, `voc evaluate`); the 1,000 real labelled comments still need annotators. |

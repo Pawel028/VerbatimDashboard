@@ -21,7 +21,7 @@ from voc.genai import agents, llm
 from voc.nlp.clean import text_only
 from voc.nlp.keywords import top_phrases
 from voc.nlp.pipeline import tenant_taxonomy
-from voc.security.dashboard_login import protect
+from voc.security.dashboard_login import llm_allowed, protect, tenant_visible
 from voc.settings import get_settings
 from voc.storage import repository as repo
 from voc.storage.db import init_db
@@ -38,6 +38,8 @@ _cache: dict[str, tuple[float, tuple]] = {}
 
 
 def frames(tenant_id: str):
+    if not tenant_visible(tenant_id):
+        raise dash.exceptions.PreventUpdate  # never serve a tenant this dashboard may not show
     hit = _cache.get(tenant_id)
     if hit and time.time() - hit[0] < 30:
         return hit[1]
@@ -45,6 +47,10 @@ def frames(tenant_id: str):
     data = (*load_frames(eng, tenant_id), tenant_taxonomy(eng, tenant_id))
     _cache[tenant_id] = (time.time(), data)
     return data
+
+
+def _use_llm() -> bool:
+    return llm.enabled() and llm_allowed()
 
 
 def base_layout(fig: go.Figure, height: int = 320, **kw) -> go.Figure:
@@ -83,7 +89,7 @@ def fmt_delta(d, suffix="", invert=False):
 def create_app() -> dash.Dash:
     settings = get_settings()
     eng = init_db()
-    tenants = repo.list_tenants(eng)
+    tenants = [t for t in repo.list_tenants(eng) if tenant_visible(t["tenant_id"])]
     options = [{"label": t["name"], "value": t["tenant_id"]} for t in tenants]
     default_tenant = settings.default_tenant if any(t["tenant_id"] == settings.default_tenant for t in tenants) \
         else (tenants[0]["tenant_id"] if tenants else None)
@@ -99,7 +105,7 @@ def create_app() -> dash.Dash:
             html.H1("Voice of Customer"),
             html.Div(dcc.Dropdown(id="tenant", options=options, value=default_tenant, clearable=False),
                      style={"minWidth": "280px"}),
-            html.Span("LLM: on" if llm.enabled() else "LLM: off (rule-based summaries)", className="muted"),
+            html.Span("LLM: on" if _use_llm() else "LLM: off (rule-based summaries)", className="muted"),
         ], className="header"),
         html.Div(id="banner"),
         html.Div([
@@ -525,7 +531,8 @@ def summary_block(tenant_id, kind, cur, prev, topics):
     top = tt.sort_values(want, ascending=False).head(8) if not tt.empty else tt
     facts = "\n".join(f"- topic '{r.topic_label}': {getattr(r, want)} {want} comments" for r in top.itertuples())
     text_of = dict(zip(sub["comment_id"], sub["text"]))
-    points = agents.summarise(tenant_id, kind.replace("_", " "), facts or "no data", list(text_of.items())[:60])
+    points = (agents.summarise(tenant_id, kind.replace("_", " "), facts or "no data", list(text_of.items())[:60])
+              if _use_llm() else [])
     if points:
         return html.Ul([html.Li([p["text"], html.Div(" · ".join(f"“{text_of.get(c, c)[:90]}”" for c in p["comment_ids"]),
                                                      className="cite")]) for p in points], className="insight")
@@ -536,7 +543,8 @@ def summary_block(tenant_id, kind, cur, prev, topics):
         if getattr(r, want):
             items.append(html.Li([f"{r.topic_label}: {getattr(r, want)} {want} comments",
                                   html.Div(" · ".join(f"“{e[:90]}”" for e in ex), className="cite")]))
-    note = "" if llm.enabled() else "LLM not configured (set ANTHROPIC_API_KEY): showing top topics with examples."
+    note = ("" if _use_llm() else "LLM summaries off on this dashboard: showing top topics with examples."
+            if llm.enabled() else "LLM not configured (set ANTHROPIC_API_KEY): showing top topics with examples.")
     return html.Div([html.Div(note, className="muted"), html.Ul(items, className="insight")])
 
 
