@@ -22,9 +22,18 @@ class Settings:
         return bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"))
 
 
+def normalize_database_url(url: str) -> str:
+    """Hosting providers (Render, Heroku) hand out postgres:// or postgresql:// URLs.
+    SQLAlchemy needs the driver named, so point them at psycopg 3."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url.removeprefix(prefix)
+    return url
+
+
 def get_settings() -> Settings:
     load_dotenv()
-    url = os.getenv("DATABASE_URL", "sqlite:///data/voc.db")
+    url = normalize_database_url(os.getenv("DATABASE_URL", "sqlite:///data/voc.db"))
     if url.startswith("sqlite:///") and not url.startswith("sqlite:////"):
         # Relative SQLite paths are resolved from the repository root.
         path = ROOT / url.removeprefix("sqlite:///")

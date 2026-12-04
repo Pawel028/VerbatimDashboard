@@ -1,0 +1,66 @@
+# Render Blueprint: dashboard + API + Postgres.  See docs/deploy-render.md for the steps.
+# Secrets marked `sync: false` are typed in on Render when the Blueprint is created; they are
+# never stored in this file or in git.
+databases:
+  - name: voc-db
+    databaseName: voc
+    user: voc
+    plan: free            # free Postgres expires after 30 days; switch to a paid plan to keep data
+    region: singapore
+    postgresMajorVersion: "16"
+
+envVarGroups:
+  - name: voc-shared
+    envVars:
+      - key: VOC_AUTHOR_SALT
+        generateValue: true
+      - key: VOC_DEFAULT_TENANT
+        value: demo
+      - key: VOC_LLM_MODEL
+        value: claude-opus-5-5
+
+services:
+  - type: web
+    name: voc-dashboard
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt && pip install --no-deps -e .
+    # bootstrap creates the tables and (with VOC_SEED_DEMO=1) loads the SYNTHETIC demo tenant once.
+    startCommand: voc bootstrap && gunicorn voc.dashboard.wsgi:server --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - fromGroup: voc-shared
+      - key: DATABASE_URL
+        fromDatabase:
+          name: voc-db
+          property: connectionString
+      - key: VOC_DASHBOARD_USER
+        value: admin
+      - key: VOC_DASHBOARD_PASSWORD
+        generateValue: true     # read it in Render: voc-dashboard > Environment
+      - key: VOC_SEED_DEMO
+        value: "1"
+      - key: ANTHROPIC_API_KEY
+        sync: false             # optional: leave empty to run without the LLM
+
+  - type: web
+    name: voc-api
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt && pip install --no-deps -e .
+    startCommand: uvicorn voc.api.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - fromGroup: voc-shared
+      - key: DATABASE_URL
+        fromDatabase:
+          name: voc-db
+          property: connectionString
+      - key: VOC_API_KEYS
+        sync: false             # key:tenant:role, e.g. <long-random-key>:demo:viewer
+      - key: ANTHROPIC_API_KEY
+        sync: false

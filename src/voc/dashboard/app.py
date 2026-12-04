@@ -21,6 +21,7 @@ from voc.genai import agents, llm
 from voc.nlp.clean import text_only
 from voc.nlp.keywords import top_phrases
 from voc.nlp.pipeline import tenant_taxonomy
+from voc.security.dashboard_login import protect
 from voc.settings import get_settings
 from voc.storage import repository as repo
 from voc.storage.db import init_db
@@ -88,6 +89,7 @@ def create_app() -> dash.Dash:
         else (tenants[0]["tenant_id"] if tenants else None)
 
     app = dash.Dash(__name__, title="Voice of Customer", suppress_callback_exceptions=True)
+    protect(app.server)
     dd = lambda id_, ph, multi=True: dcc.Dropdown(id=id_, multi=multi, placeholder=ph)  # noqa: E731
 
     app.layout = html.Div([

@@ -125,6 +125,29 @@ def cmd_prelabel(a):
     print(f"draft labels written to {a.out}; an analyst must confirm them before use")
 
 
+def cmd_bootstrap(a):
+    """Start-up step for hosts without a shell (Render free plan): create tables and, when
+    VOC_SEED_DEMO=1, load and enrich the SYNTHETIC demo tenant once (skipped if it has data)."""
+    import os
+
+    from sqlalchemy import func, select
+
+    from voc.storage.schema import enrichment, verbatim
+
+    eng = _engine()
+    if os.getenv("VOC_SEED_DEMO", "").lower() not in ("1", "true", "yes"):
+        print("database ready (VOC_SEED_DEMO not set, no demo data loaded)")
+        return
+    with eng.connect() as c:
+        n = c.execute(select(func.count()).select_from(verbatim).where(verbatim.c.tenant_id == a.tenant)).scalar()
+        e = c.execute(select(func.count()).select_from(enrichment).where(enrichment.c.tenant_id == a.tenant)).scalar()
+    if not n:
+        cmd_seed_demo(argparse.Namespace(tenant=a.tenant, n=480))
+    if not e:
+        cmd_enrich(argparse.Namespace(tenant=a.tenant, no_llm=True))
+    print(f"demo tenant '{a.tenant}' ready")
+
+
 def cmd_api(a):
     import uvicorn
     uvicorn.run("voc.api.app:app", host=a.host, port=a.port, reload=False)
@@ -141,6 +164,10 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("init-db", help="create tables").set_defaults(fn=cmd_init_db)
+
+    s = sub.add_parser("bootstrap", help="create tables; with VOC_SEED_DEMO=1 load the demo tenant once")
+    s.add_argument("--tenant", default="demo")
+    s.set_defaults(fn=cmd_bootstrap)
 
     s = sub.add_parser("seed-demo", help="load the SYNTHETIC restaurant demo tenant")
     s.add_argument("--tenant", default="demo")

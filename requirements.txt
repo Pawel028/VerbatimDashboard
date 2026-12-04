@@ -15,5 +15,7 @@ dash==4.5.2
 plotly==7.2.0
 # Optional: Claude features (GenAI module). Safe to keep; unused without ANTHROPIC_API_KEY.
 anthropic==2.17.0
-# Optional: PostgreSQL instead of SQLite. Uncomment when using DATABASE_URL=postgresql+psycopg://...
-# psycopg[binary]>=3.1
+# PostgreSQL driver (used when DATABASE_URL points at Postgres, e.g. on Render)
+psycopg[binary]==3.3.9
+# Production web server for the dashboard (Linux/macOS; on Windows use `voc dashboard`)
+gunicorn==27.0.1
