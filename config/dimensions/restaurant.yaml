@@ -1,0 +1,65 @@
+# Client dimension template (workbook sheet "Client Dimensions").
+# EXAMPLE for a restaurant chain - replace with the client's own dimensions.
+industry: restaurant
+min_volume_for_score: 20      # KPIs: hide a dimension score below this volume (ASSUMPTION)
+dimensions:
+  - name: Food Quality
+    sub_dimension: Taste
+    definition: Taste, flavour, freshness of dishes
+    keywords: [tasty, delicious, bland, stale, swaad, swad, mazedaar, mazedar, flavour, flavor, fresh, yummy,
+               बेस्वाद, स्वाद, taste, tasteless, oily, spicy, paneer, biryani, dosa, food, khana]
+    examples: ["Paneer was so mazedaar", "Biryani was bland and stale", "khana bahut swaad tha"]
+    alert_negative_share: 0.30
+    weight: 0.30
+    owner: Head Chef
+  - name: Food Quality
+    sub_dimension: Portion size
+    definition: Quantity for the price
+    keywords: [portion, quantity, kam, thoda sa, small portion, mathra, filling, chhota]
+    examples: ["Quantity bahut kam thi", "portion size is too small"]
+    alert_negative_share: 0.30
+    weight: 0.10
+    owner: Head Chef
+  - name: Service
+    sub_dimension: Staff behaviour
+    definition: Politeness, friendliness, attitude
+    keywords: [rude, polite, staff, waiter, badtameez, friendly, behaviour, behavior, manager, attitude,
+               courteous, helpful, बदतमीज़]
+    examples: ["Staff was very polite", "waiter was rude and badtameez"]
+    alert_negative_share: 0.25
+    weight: 0.20
+    owner: Store Manager
+  - name: Service
+    sub_dimension: Wait time
+    definition: Time to seat, serve or deliver
+    keywords: [slow, late, waited, wait, der, jaldi, quick, fast, minutes, mins, intezaar, delay, delayed]
+    examples: ["45 min wait, bahut der lagi", "service was quick"]
+    alert_negative_share: 0.25
+    weight: 0.10
+    owner: Store Manager
+  - name: Price & Value
+    sub_dimension: ""
+    definition: Price, offers, value for money
+    keywords: [expensive, mehenga, mehnga, worth, sasta, offer, price, overpriced, value for money, costly,
+               discount, paisa vasool, paisa wasool, महंगा]
+    examples: ["Too mehenga for this taste", "paisa vasool meal"]
+    alert_negative_share: 0.35
+    weight: 0.15
+    owner: Marketing
+  - name: Ambience & Hygiene
+    sub_dimension: ""
+    definition: Cleanliness, music, seating, decor
+    keywords: [clean, dirty, ganda, gandi, saaf, ambience, ambiance, music, seating, decor, washroom, hygiene,
+               cozy, noisy, गंदा]
+    examples: ["Washroom was ganda", "lovely ambience and music"]
+    alert_negative_share: 0.20
+    weight: 0.10
+    owner: Operations
+  - name: Delivery / Online
+    sub_dimension: ""
+    definition: App orders, packaging, delivery partner
+    keywords: [delivery, packaging, cold, spilled, zomato, swiggy, order, app, delivered, thanda, rider]
+    examples: ["Food came cold", "Swiggy delivery was on time and packaging good"]
+    alert_negative_share: 0.30
+    weight: 0.05
+    owner: Digital

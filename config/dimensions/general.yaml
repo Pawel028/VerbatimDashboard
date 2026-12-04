@@ -1,0 +1,28 @@
+# Generic starter set used when a tenant has no industry template yet (e.g. personal/creator pages).
+industry: general
+min_volume_for_score: 20
+dimensions:
+  - name: Content
+    sub_dimension: ""
+    definition: Reactions to the post itself (photo, video, caption)
+    keywords: [pic, photo, video, reel, post, cute, beautiful, pyara, pyari, nice, awesome, lovely, sundar]
+    examples: ["Waha pyara bachcha", "beautiful pic"]
+    alert_negative_share: 0.30
+    weight: 0.4
+    owner: Social team
+  - name: Product / Service
+    sub_dimension: ""
+    definition: Anything about what the brand sells
+    keywords: [product, service, quality, price, order, delivery, mehenga, sasta, kharab]
+    examples: ["product quality is bad", "delivery late thi"]
+    alert_negative_share: 0.30
+    weight: 0.4
+    owner: Operations
+  - name: Community
+    sub_dimension: ""
+    definition: Conversations, tags and questions between followers
+    keywords: [kaha, kahan, kab, kaise, where, when, how, ghumne, aaye]
+    examples: ["kaha ghumne ja rahe ho", "Rishikesh aaye hue hain"]
+    alert_negative_share: 0.50
+    weight: 0.2
+    owner: Social team

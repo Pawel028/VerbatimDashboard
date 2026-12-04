@@ -1,0 +1,19 @@
+# Pinned runtime dependencies (tested with Python 3.13). pyproject.toml holds the same
+# packages as minimum versions; this file gives reproducible installs for deployment.
+#   pip install -r requirements.txt
+#   pip install -e . --no-deps        # adds the `voc` command
+requests==2.34.2
+SQLAlchemy==2.1.9
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.9.1
+emoji==2.16.0
+PyYAML==6.0.4
+fastapi==0.165.1
+uvicorn==0.55.0
+dash==4.5.2
+plotly==7.2.0
+# Optional: Claude features (GenAI module). Safe to keep; unused without ANTHROPIC_API_KEY.
+anthropic==2.17.0
+# Optional: PostgreSQL instead of SQLite. Uncomment when using DATABASE_URL=postgresql+psycopg://...
+# psycopg[binary]>=3.1
